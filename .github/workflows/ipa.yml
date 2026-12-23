@@ -1,0 +1,51 @@
+# Fabrique Beybey.ipa (non signée : SideStore la signe à l'installation).
+# Se lance à la main : onglet Actions > ipa > Run workflow.
+name: ipa
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branche ou commit de bqni/beybey à emballer
+        default: compteurs-rpm
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: bqni/beybey
+          ref: ${{ inputs.ref }}
+          path: beybey
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run preparer -- beybey
+      - run: npx cap add ios
+      - name: Autorisations, icône et écran de lancement
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'Pour lire la vitesse des lancers sur tes boîtiers.'" $P
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Pour scanner les QR codes de tes amis et prendre tes toupies en photo.'" $P
+          sips -s format png -z 1024 1024 beybey/icon-512.png --out "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
+          for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp resources/splash.png "$f"; done
+      - name: Compiler sans signature
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Emballer en .ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry Beybey.ipa Payload
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: Beybey-ipa
+          path: Beybey.ipa

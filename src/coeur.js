@@ -1,0 +1,70 @@
+// Logique de l'appli iPhone, sans dépendance directe (testée par test/coeur.test.js).
+
+// Bluetooth natif, avec la même forme que la liaison web de js/compteurs.js (dépôt beybey).
+export function creerBluetooth(ble) {
+  async function ouvrirBoitier({ service, write, notify, id, pris = [], onBytes, onLost }) {
+    await ble.initialize();
+    let choisi = id;
+    if (!choisi) {
+      try { choisi = (await ble.requestDevice({ services: [service] })).deviceId; }
+      catch (e) {
+        if (!/cancel/i.test(e && e.message)) throw e;
+        throw Object.assign(new Error('choix annulé'), { name: 'NotFoundError' });
+      }
+    }
+    // Avant de se connecter : couper ici couperait aussi l'autre joueur.
+    if (pris.includes(choisi)) throw new Error('doublon');
+    let voulu = false;
+    const couper = () => { voulu = true; ble.disconnect(choisi).catch(() => {}); };
+    await ble.connect(choisi, () => { if (!voulu) onLost(); });
+    try {
+      await ble.startNotifications(choisi, service, notify,
+        v => onBytes(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)));
+    } catch (e) { couper(); throw e; }
+    let file = Promise.resolve(); // une seule écriture à la fois
+    return {
+      id: choisi,
+      write: b => { file = file.then(() => ble.writeWithoutResponse(choisi, service, write, new DataView(Uint8Array.of(b).buffer))).catch(() => {}); },
+      close: couper
+    };
+  }
+  return { ouvrirBoitier };
+}
+
+// Copie des données (clés arene_*) dans un fichier de l'appli, au cas où iOS vide le stockage web.
+// Les photos (IndexedDB) n'y sont pas : pour elles, il reste l'export dans Options.
+export function creerMiroir({ stockage, lire, ecrire, recharger }) {
+  let pret = false, dernier = '';
+  const donnees = () => {
+    const o = {};
+    for (let i = 0; i < stockage.length; i++) {
+      const k = stockage.key(i);
+      if (k.startsWith('arene_')) o[k] = stockage.getItem(k);
+    }
+    return o;
+  };
+  async function demarrer() {
+    // vide ou pas : à regarder tout de suite, avant que l'appli n'écrive ses réglages
+    const vide = !Object.keys(donnees()).length;
+    if (vide) {
+      const texte = await lire();
+      if (texte) {
+        let o;
+        try { o = JSON.parse(texte); } catch (e) { return; } // illisible : on n'y touche pas
+        const bonnes = Object.entries(o || {}).filter(([k, v]) => k.startsWith('arene_') && typeof v === 'string');
+        if (bonnes.length) { bonnes.forEach(([k, v]) => stockage.setItem(k, v)); recharger(); return; }
+      }
+    }
+    pret = true;
+  }
+  async function sauver() {
+    if (!pret) return;
+    const o = donnees();
+    if (!Object.keys(o).length) return;
+    const texte = JSON.stringify(o);
+    if (texte === dernier) return;
+    await ecrire(texte);
+    dernier = texte;
+  }
+  return { demarrer, sauver };
+}

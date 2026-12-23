@@ -1,0 +1,19 @@
+{
+  "name": "beybey-ios",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "preparer": "node scripts/preparer.mjs"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "8.4.0",
+    "@capacitor/core": "8.6.3",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/ios": "8.6.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.6.3",
+    "esbuild": "0.28.2"
+  }
+}
