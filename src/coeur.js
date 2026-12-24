@@ -73,3 +73,6 @@ export function creerMiroir({ stockage, lire, ecrire, recharger }) {
 export function creerEcran(veille) {
   return on => Promise.resolve(on ? veille.keepAwake() : veille.allowSleep()).catch(() => {});
 }
+
+/* heure et batterie lisibles selon le thème de l'appli (DARK = fond sombre, donc écriture claire) */
+export const styleBarres = theme => theme === 'futurl' ? 'LIGHT' : 'DARK';
