@@ -32,7 +32,9 @@ jobs:
         run: |
           P=ios/App/App/Info.plist
           /usr/libexec/PlistBuddy -c "Add :NSBluetoothAlwaysUsageDescription string 'Pour lire la vitesse des lancers sur tes boîtiers.'" $P
-          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Pour scanner les QR codes de tes amis et prendre tes toupies en photo.'" $P
+          /usr/libexec/PlistBuddy -c "Add :NSCameraUsageDescription string 'Pour filmer les rounds, scanner les QR codes et prendre tes toupies en photo.'" $P
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Pour enregistrer le son des rounds filmés.'" $P
+          /usr/libexec/PlistBuddy -c "Add :NSPhotoLibraryAddUsageDescription string 'Pour ranger les vidéos des rounds dans Photos.'" $P
           sips -s format png -z 1024 1024 beybey/icon-512.png --out "ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png"
           for f in ios/App/App/Assets.xcassets/Splash.imageset/*.png; do cp resources/splash.png "$f"; done
       - name: Compiler sans signature
