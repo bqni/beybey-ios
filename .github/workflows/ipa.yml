@@ -1,4 +1,4 @@
-# Fabrique Beybey.ipa (non signée : SideStore la signe à l'installation).
+# Fabrique Beybey.ipa (non signée : iloader ou SideStore la signe à l'installation).
 # Se lance à la main : onglet Actions > ipa > Run workflow.
 name: ipa
 on:
@@ -41,6 +41,7 @@ jobs:
         run: |
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            MARKETING_VERSION=1.0.${{ github.run_number }} CURRENT_PROJECT_VERSION=${{ github.run_number }} \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Emballer en .ipa
         run: |

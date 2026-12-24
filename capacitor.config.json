@@ -2,5 +2,13 @@
   "appId": "com.bqni.beybey",
   "appName": "Beybey",
   "webDir": "www",
-  "backgroundColor": "#05080A"
+  "backgroundColor": "#05080A",
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true
+    }
+  }
 }

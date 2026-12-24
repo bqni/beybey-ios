@@ -1,0 +1,46 @@
+# Publie la partie web de l'appli : les iPhone déjà installés la récupèrent tout seuls.
+# Se lance à la main : onglet Actions > maj > Run workflow.
+# Si un ajout demande du nouveau côté iPhone (module natif), mettre dans natif-min.txt
+# le numéro de l'IPA minimale : les anciennes installations ne prendront pas la mise à jour.
+name: maj
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branche ou commit de bqni/beybey à publier
+        default: compteurs-rpm
+permissions:
+  contents: write
+concurrency: maj
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          repository: bqni/beybey
+          ref: ${{ inputs.ref }}
+          path: beybey
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm test
+      - run: npm run preparer -- beybey
+      - name: Publier
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(cat www/version-web.txt)
+          ZIP=beybey-web-$V.zip
+          (cd www && zip -qr "../$ZIP" .)
+          printf '{"web":%s,"natifMin":%s,"url":"https://github.com/%s/releases/download/maj/%s","checksum":"%s"}\n' \
+            "$V" "$(cat natif-min.txt)" "$GITHUB_REPOSITORY" "$ZIP" "$(sha256sum "$ZIP" | cut -d' ' -f1)" > maj.json
+          gh release view maj >/dev/null 2>&1 || gh release create maj --title "Mises à jour" --notes "Fichiers lus par l'appli." --latest=false
+          gh release upload maj "$ZIP" --clobber
+          gh release upload maj maj.json --clobber
+          # on ne garde que les 3 dernières versions
+          gh release view maj --json assets --jq '.assets[].name' | grep '^beybey-web-' | sort -r | tail -n +4 | xargs -r -I{} gh release delete-asset maj {} --yes

@@ -76,3 +76,43 @@ export function creerEcran(veille) {
 
 /* heure et batterie lisibles selon le thème de l'appli (DARK = fond sombre, donc écriture claire) */
 export const styleBarres = theme => theme === 'futurl' ? 'LIGHT' : 'DARK';
+
+/* mises à jour sans réinstaller : version téléchargée en fond, installée au lancement suivant.
+   web = numéro de la version qui tourne ; build = numéro de l'IPA installée. */
+export function creerMaj({ updater, lire, web, build, stockage }) {
+  const CLE = 'maj_beybey';
+  const lu = () => { try { return JSON.parse(stockage.getItem(CLE)) || {}; } catch { return {}; } };
+  const garde = o => stockage.setItem(CLE, JSON.stringify(o));
+  let enCours = null;
+
+  async function installer() {
+    const p = lu();
+    if (!(p.web > web)) return false;
+    garde({ ...p, essai: p.web });
+    try { await updater.set({ id: p.id }); return true; } catch { garde({ rate: p.web }); return false; }
+  }
+  // au lancement, avant que le joueur ait touché à quoi que ce soit
+  async function demarrer() {
+    const p = lu();
+    if (!(p.web > web)) return;
+    // déjà essayée et on est toujours sur l'ancienne : le téléphone a fait marche arrière
+    if (p.essai === p.web) garde({ rate: p.web });
+    else await installer();
+  }
+  async function faire(forcer) {
+    let m;
+    try { m = await lire(); } catch { return 'hors-ligne'; }
+    if (!m || !(m.web > web)) return 'a-jour';
+    if ((m.natifMin || 0) > build) return 'ipa';
+    const p = lu();
+    if (p.web === m.web && !p.essai) return 'prete';
+    if (p.rate === m.web && !forcer) return 'a-jour';
+    try {
+      const b = await updater.download({ url: m.url, version: String(m.web), checksum: m.checksum });
+      garde({ id: b.id, web: m.web });
+      return 'prete';
+    } catch { return 'hors-ligne'; }
+  }
+  const chercher = forcer => enCours || (enCours = faire(forcer).finally(() => { enCours = null; }));
+  return { demarrer, chercher, installer };
+}

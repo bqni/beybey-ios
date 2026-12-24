@@ -18,5 +18,8 @@ const page = await readFile('www/index.html', 'utf8');
 const repere = '<script src="boot.js"></script>';
 if (!page.includes(repere)) throw new Error('index.html a changé : balise boot.js introuvable.');
 await writeFile('www/index.html', page.replace(repere, '<script src="natif.js"></script>\n' + repere));
-await build({ entryPoints: ['src/natif.js'], bundle: true, format: 'iife', target: 'safari15', outfile: 'www/natif.js', logLevel: 'warning' });
+// numéro de cette version web : l'appli installée ne prend que les numéros plus grands
+const version = Number(process.env.VERSION_WEB) || Math.floor(Date.now() / 1000);
+await writeFile('www/version-web.txt', String(version));
+await build({ define: { VERSION_WEB: String(version) }, entryPoints: ['src/natif.js'], bundle: true, format: 'iife', target: 'safari15', outfile: 'www/natif.js', logLevel: 'warning' });
 console.log('www/ prêt');
