@@ -68,3 +68,8 @@ export function creerMiroir({ stockage, lire, ecrire, recharger }) {
   }
   return { demarrer, sauver };
 }
+
+/* écran allumé pendant un match (iPhone sur un trépied) */
+export function creerEcran(veille) {
+  return on => Promise.resolve(on ? veille.keepAwake() : veille.allowSleep()).catch(() => {});
+}

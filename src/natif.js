@@ -2,10 +2,12 @@
 import { BleClient } from '@capacitor-community/bluetooth-le';
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
-import { creerBluetooth, creerMiroir } from './coeur.js';
+import { KeepAwake } from '@capacitor-community/keep-awake';
+import { creerBluetooth, creerEcran, creerMiroir } from './coeur.js';
 
 if (Capacitor.isNativePlatform()) {
   window.BeybeyNatif = creerBluetooth(BleClient);
+  window.BeybeyNatif.ecranAllume = creerEcran(KeepAwake);
 
   const fichier = { path: 'sauvegarde-auto.json', directory: Directory.Library, encoding: Encoding.UTF8 };
   const miroir = creerMiroir({
